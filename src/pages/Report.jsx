@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { getScenario } from '../data/scenarios'
 import { ACTION_NAMES } from '../data/actions'
@@ -14,15 +14,16 @@ export default function Report() {
   const nav = useNavigate()
   const scenario = getScenario(session.scenarioId)
   const result = session.result
-  const [fb, setFb] = useState({ status: 'loading', data: null })
+  // The offline review is the report. AI coaching is an optional extra.
+  const local = useMemo(() => buildLocalFeedback(result), [result])
+  const [ai, setAi] = useState({ status: 'idle', data: null })
 
-  useEffect(() => {
-    let live = true
+  const askAi = () => {
+    setAi({ status: 'loading', data: null })
     requestAiFeedback(buildAiPayload(scenario, session, result))
-      .then((data) => live && setFb({ status: 'ai', data }))
-      .catch(() => live && setFb({ status: 'local', data: buildLocalFeedback(result) }))
-    return () => { live = false }
-  }, [scenario, session, result])
+      .then((data) => setAi({ status: 'done', data }))
+      .catch(() => setAi({ status: 'failed', data: null }))
+  }
 
   const m = result.metrics
   const stats = [
@@ -64,11 +65,23 @@ export default function Report() {
         </section>
 
         <section className="mt-10">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-base font-semibold">Feedback</h2>
-            <span className="text-xs text-fg-dim">{fb.status === 'ai' ? 'Written by AI from your results' : fb.status === 'local' ? 'Offline review. The AI service was not reachable.' : 'Writing your feedback…'}</span>
+          <h2 className="mb-3 text-base font-semibold">Feedback</h2>
+          <Feedback f={local} />
+        </section>
+
+        <section className="mt-6">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">AI coaching</h2>
+            {ai.status !== 'done' && (
+              <Btn onClick={askAi} disabled={ai.status === 'loading'}>
+                {ai.status === 'loading' ? 'Writing…' : ai.status === 'failed' ? 'Try again' : 'Get AI coaching'}
+              </Btn>
+            )}
           </div>
-          {fb.data ? <Feedback f={fb.data} /> : <div className="h-24 animate-pulse rounded-md bg-ink-800" />}
+          {ai.status === 'idle' && <p className="text-sm text-fg-muted">Optional. Sends your results to an AI coach for a more personal write-up. Your score and review above don't depend on it.</p>}
+          {ai.status === 'loading' && <div className="h-24 animate-pulse rounded-md bg-ink-800" />}
+          {ai.status === 'failed' && <p className="text-sm text-fg-muted">AI coaching isn't available right now. Check that the backend is running and the Groq key is set. Everything else in this report is unaffected.</p>}
+          {ai.status === 'done' && <Feedback f={ai.data} />}
         </section>
 
         <section className="mt-10">
