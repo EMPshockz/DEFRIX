@@ -86,7 +86,7 @@ function Form({ session, alert, dispatch }) {
               {others.map((o) => (
                 <label key={o.id} className="flex min-w-0 cursor-pointer items-center gap-2.5 text-sm">
                   <input type="checkbox" className="accent-[#5CC6EA]" checked={links.includes(o.id)} onChange={() => toggle(links, setLinks, o.id)} />
-                  <span className="truncate text-fg-muted">{o.title}</span>
+                  <span className="min-w-0 truncate text-fg-muted">{o.title}</span>
                 </label>
               ))}
             </div>
