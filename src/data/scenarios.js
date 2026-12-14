@@ -402,6 +402,93 @@ const sshBruteForce = {
 
 sshBruteForce.logs = buildSshLogs()
 
+
+// ---------------------------------------------------------------------------
+// Tutorial: a short guided shift that teaches the workstation
+// ---------------------------------------------------------------------------
+const T_SCAN = '198.51.100.50'
+const T_ATK = '192.0.2.44'
+
+const tutorial = {
+  id: 'tutorial',
+  tutorial: true,
+  available: true,
+  title: 'Your first shift (guided)',
+  summary: 'Three alerts and step-by-step instructions. Learn the queue, the Logs, Enrichment and Assets tabs, and how to make and save a decision. Start here.',
+  company: 'Harbor Books Ltd',
+  startClock: '09:00:00',
+  duration: 420,
+  mitre: ['T1110 Brute force', 'T1078 Valid accounts'],
+  hosts: [
+    { name: 'app-01', ip: '10.0.5.10', os: 'Ubuntu 22.04', role: 'Online store (public)', criticality: 'High', note: 'Ports 22 and 443 are open to the internet. Admins log in with passwords.' },
+    { name: 'fw-edge', ip: '10.0.0.1', os: 'Firewall', role: 'Edge firewall', criticality: 'Critical', note: 'Block actions are applied here.' },
+  ],
+  accounts: [
+    { name: 'webadmin', kind: 'Administrator', note: 'Manages the online store. Normally logs in from the office, 10.0.9.4, during working hours.' },
+    { name: 'root', kind: 'System', note: 'Direct root login from the internet is not expected.' },
+  ],
+  intel: {
+    [T_SCAN]: { verdict: 'suspicious', headline: 'Low-confidence internet scanner', details: ['Reported 4 times in the last 90 days', 'Category: generic scanning', 'No malware or botnet link'] },
+    [T_ATK]: { verdict: 'malicious', headline: 'Known SSH brute-force source', details: ['Reported 960 times in the last 90 days', 'Category: SSH brute force', 'Not on any Harbor Books allow-list'] },
+    webadmin: { verdict: 'suspicious', headline: 'Administrator account', details: ['Expected login: from 10.0.9.4 (office) during working hours', 'Last normal login: yesterday 17:42 from the office'] },
+    root: { verdict: 'unknown', headline: 'Built-in administrator account', details: ['Direct root SSH login from the internet is not expected'] },
+  },
+  logs: [
+    { t: 3, host: 'app-01', source: 'auth.log', msg: `sshd[901]: Failed password for root from ${T_SCAN} port 40111 ssh2` },
+    { t: 4, host: 'app-01', source: 'auth.log', msg: `sshd[901]: Connection closed by authenticating user root ${T_SCAN} port 40111 [preauth]` },
+    ...Array.from({ length: 24 }, (_, i) => ({
+      t: 12 + i * 0.5, host: 'app-01', source: 'auth.log',
+      msg: `sshd[${950 + i}]: Failed password for ${i % 3 === 0 ? 'invalid user ' : ''}${['admin', 'test', 'webadmin', 'user'][i % 4]} from ${T_ATK} port ${41000 + i * 7} ssh2`,
+    })),
+    { t: 25, host: 'app-01', source: 'auth.log', msg: `sshd[990]: Accepted password for webadmin from ${T_ATK} port 41190 ssh2` },
+    { t: 25, host: 'app-01', source: 'auth.log', msg: 'sshd[990]: pam_unix(sshd:session): session opened for user webadmin(uid=1001)' },
+  ],
+  alerts: [
+    {
+      id: 't1', at: 3, rule: '5503', level: 5, levels: ALL, weight: 1,
+      title: 'PAM: user login failed',
+      host: 'app-01', agent: '001', srcIp: T_SCAN, user: 'root',
+      summary: 'One failed SSH login for root from an external address.',
+      raw: `Dec 14 09:00:03 app-01 sshd[901]: Failed password for root from ${T_SCAN} port 40111 ssh2`,
+      observables: [{ type: 'ip', value: T_SCAN }, { type: 'user', value: 'root' }],
+      evidence: [T_SCAN],
+      keyTerms: [T_SCAN, 'scanner', 'single', 'one', 'noise', 'background'],
+      hint: 'Count how many events this address produced. The Logs tab will show you.',
+      truth: { verdict: 'fp', severity: null, required: [], optional: ['block-ip'] },
+      explain: 'One failed login from an internet address is background noise. The address has only 4 reports and no malware link. No action is needed.',
+      lesson: 'Count the events before you react. One failure is noise. Twenty-four is an attack.',
+    },
+    {
+      id: 't2', at: 14, rule: '5712', level: 10, levels: ALL, weight: 1.5,
+      title: 'sshd: brute force trying to get access to the system',
+      host: 'app-01', agent: '001', srcIp: T_ATK, user: null,
+      summary: `24 failed SSH logins from ${T_ATK} in 12 seconds, across several usernames.`,
+      raw: `Dec 14 09:00:24 app-01 ossec: Rule 5712 fired (frequency 24 in 12s): sshd: brute force trying to get access to the system. srcip=${T_ATK}`,
+      observables: [{ type: 'ip', value: T_ATK }],
+      evidence: [T_ATK],
+      keyTerms: [T_ATK, 'brute', 'failed', '24', 'password', 'block', 'attack'],
+      hint: 'Look up the address in Enrichment, then compare the number of failures with how long they took.',
+      truth: { verdict: 'tp', severity: 'high', required: ['block-ip', 'escalate'], optional: [] },
+      explain: 'An automated password-guessing run from a known bad address. Blocking the source stops this wave, and escalating matters because the attacker is still trying.',
+      lesson: 'A burst of failures from one address in seconds is a machine, not a person.',
+    },
+    {
+      id: 't3', at: 26, rule: '5715', level: 3, levels: ALL, weight: 3,
+      title: 'sshd: authentication success',
+      host: 'app-01', agent: '001', srcIp: T_ATK, user: 'webadmin',
+      summary: `A successful SSH login for webadmin from ${T_ATK}.`,
+      raw: `Dec 14 09:00:25 app-01 sshd[990]: Accepted password for webadmin from ${T_ATK} port 41190 ssh2`,
+      observables: [{ type: 'ip', value: T_ATK }, { type: 'user', value: 'webadmin' }],
+      evidence: [T_ATK, 'webadmin'],
+      keyTerms: [T_ATK, 'webadmin', 'brute', 'compromised', 'success', 'same ip', 'office'],
+      hint: 'A successful login looks normal by itself. Which address is it from, and what happened just before?',
+      truth: { verdict: 'tp', severity: 'critical', required: ['escalate', 'block-ip', 'reset-account'], optional: ['isolate-host'] },
+      explain: `The attacker is in. The address that brute-forced the server logged in as webadmin, who should only log in from the office at 10.0.9.4.`,
+      lesson: 'Wazuh rated this level 3, because a successful login is normally harmless. Combined with the brute force, it is the most important alert of the shift.',
+    },
+  ],
+}
+
 const comingSoon = [
   {
     id: 'web-sqli',
@@ -417,7 +504,7 @@ const comingSoon = [
   },
 ]
 
-export const scenarios = [sshBruteForce, ...comingSoon]
+export const scenarios = [tutorial, sshBruteForce, ...comingSoon]
 export const getScenario = (id) => scenarios.find((s) => s.id === id)
 export const startSeconds = (scenario) => parseClock(scenario.startClock)
 

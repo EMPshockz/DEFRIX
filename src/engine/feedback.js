@@ -1,10 +1,8 @@
 import { ACTION_NAMES } from '../data/actions'
 
-export const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
-
 const names = (list) => (list && list.length ? list.map((x) => ACTION_NAMES[x] || x).join(', ') : 'none')
 
-// Always available, works offline. Built from the same scoring the report uses.
+// Written feedback, built from the same scoring the report uses. Works fully offline.
 export function buildLocalFeedback(result) {
   const strengths = []
   const gaps = []
@@ -65,47 +63,5 @@ export function buildLocalFeedback(result) {
     gaps: gaps.slice(0, 6),
     notes_review: null,
     next_steps: Array.from(new Set(next)).slice(0, 4),
-  }
-}
-
-export function buildAiPayload(scenario, session, result) {
-  return {
-    scenario: scenario.title,
-    difficulty: session.difficulty,
-    score: result.total,
-    metrics: result.metrics,
-    handover: session.handover || '',
-    alerts: result.perAlert.map((r) => ({
-      title: r.title,
-      host: r.host,
-      truth: r.truth.verdict === 'tp' ? 'real threat' : 'not a threat',
-      your_call: r.decision ? (r.decision.verdict === 'tp' ? 'real threat' : 'not a threat') : 'no decision',
-      call_correct: r.verdictOk,
-      your_severity: r.decision?.severity || null,
-      expected_severity: r.truth.severity,
-      your_actions: r.decision?.actions || [],
-      required_actions: r.truth.required,
-      unjustified_actions: r.harmful,
-      note: r.decision?.note || '',
-    })),
-  }
-}
-
-export async function requestAiFeedback(payload, timeoutMs = 20000) {
-  const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
-  try {
-    const res = await fetch(`${API_BASE}/api/feedback`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: ctrl.signal,
-    })
-    if (!res.ok) throw new Error(`Feedback service returned ${res.status}`)
-    const data = await res.json()
-    if (!data || !data.feedback) throw new Error('Feedback service returned no feedback')
-    return data.feedback
-  } finally {
-    clearTimeout(timer)
   }
 }

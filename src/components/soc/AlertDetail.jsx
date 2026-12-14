@@ -5,8 +5,7 @@ import { Pill, Verdict, levelColor } from './ui'
 
 const TABS = [['overview', 'Overview'], ['logs', 'Logs'], ['intel', 'Enrichment'], ['assets', 'Assets']]
 
-export default function AlertDetail({ session, alert, dispatch }) {
-  const [tab, setTab] = useState('overview')
+export default function AlertDetail({ session, alert, dispatch, tab, setTab }) {
   const scenario = getScenario(session.scenarioId)
   const base = startSeconds(scenario)
 

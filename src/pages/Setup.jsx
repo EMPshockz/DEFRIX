@@ -21,13 +21,14 @@ function Choice({ options, value, onChange, label }) {
 export default function Setup() {
   const nav = useNavigate()
   const { dispatch } = useStore()
-  const [scenarioId, setScenarioId] = useState('ssh-brute-force')
+  const [scenarioId, setScenarioId] = useState('tutorial')
   const [difficulty, setDifficulty] = useState('easy')
   const [pace, setPace] = useState('Normal')
   const [analyst, setAnalyst] = useState('')
 
   const start = () => {
-    dispatch({ type: 'START', scenarioId, difficulty, pace, analyst: analyst.trim() })
+    const guided = scenarioId === 'tutorial'
+    dispatch({ type: 'START', scenarioId, difficulty: guided ? 'easy' : difficulty, pace: guided ? 'Normal' : pace, analyst: analyst.trim() })
     nav('/simulation')
   }
 
@@ -48,12 +49,13 @@ export default function Setup() {
                   {!s.available && <span className="text-xs text-fg-dim">Coming soon</span>}
                 </div>
                 <p className="mt-1 text-sm text-fg-muted">{s.summary}</p>
-                {s.available && <p className="mt-2 text-xs text-fg-dim">{s.company} · {Math.round(s.duration / 60)} minutes of simulated time · {s.mitre.join(' · ')}</p>}
+                {s.available && <p className="mt-2 text-xs text-fg-dim">{s.company} · {Math.round(s.duration / 60)} minutes of simulated time{s.tutorial ? ' · Recommended for your first run' : ` · ${s.mitre.join(' · ')}`}</p>}
               </button>
             ))}
           </div>
         </section>
 
+        {scenarioId !== 'tutorial' && (<>
         <section className="mt-8">
           <h2 className="mb-3 text-sm font-medium text-fg-muted">Difficulty</h2>
           <Choice label="Difficulty" value={difficulty} onChange={setDifficulty}
@@ -65,6 +67,7 @@ export default function Setup() {
           <Choice label="Pace" value={pace} onChange={setPace}
             options={Object.keys(PACE).map((p) => ({ value: p, label: p, blurb: { Slow: 'More time to read', Normal: 'Realistic', Fast: 'Quicker shift' }[p] }))} />
         </section>
+        </>)}
 
         <label className="mt-8 block">
           <span className="mb-2 block text-sm font-medium text-fg-muted">Your name (shown on the report)</span>

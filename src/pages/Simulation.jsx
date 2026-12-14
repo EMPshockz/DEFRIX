@@ -7,6 +7,7 @@ import AlertQueue from '../components/soc/AlertQueue'
 import AlertDetail from '../components/soc/AlertDetail'
 import DecisionPanel from '../components/soc/DecisionPanel'
 import EndShiftModal from '../components/soc/EndShiftModal'
+import Coach from '../components/soc/Coach'
 import { Btn } from '../components/soc/ui'
 
 export default function Simulation() {
@@ -14,6 +15,8 @@ export default function Simulation() {
   const nav = useNavigate()
   const [ending, setEnding] = useState(false)
   const [autoShown, setAutoShown] = useState(false)
+  const [tab, setTab] = useState('overview')
+  const [guide, setGuide] = useState(true)
 
   const scenario = getScenario(session.scenarioId)
   const base = startSeconds(scenario)
@@ -53,9 +56,11 @@ export default function Simulation() {
         </div>
       </header>
 
+      {scenario.tutorial && guide && <Coach session={session} tab={tab} onSkip={() => setGuide(false)} />}
+
       <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: 'minmax(260px,300px) minmax(0,1fr) minmax(300px,340px)' }}>
         <AlertQueue session={session} dispatch={dispatch} />
-        <main className="min-h-0 bg-ink-950"><AlertDetail session={session} alert={alert} dispatch={dispatch} /></main>
+        <main className="min-h-0 bg-ink-950"><AlertDetail session={session} alert={alert} dispatch={dispatch} tab={tab} setTab={setTab} /></main>
         <DecisionPanel session={session} alert={alert} dispatch={dispatch} />
       </div>
 
