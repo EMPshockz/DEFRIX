@@ -4,6 +4,7 @@ import Home from './pages/Home'
 import Setup from './pages/Setup'
 import Simulation from './pages/Simulation'
 import Report from './pages/Report'
+import Guide from './pages/Guide'
 
 function RequireSession({ children, ended }) {
   const { session } = useStore()
@@ -17,6 +18,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/setup" element={<Setup />} />
+      <Route path="/guide/scenarios" element={<Guide />} />
       <Route path="/simulation" element={<RequireSession><Simulation /></RequireSession>} />
       <Route path="/report" element={<RequireSession ended><Report /></RequireSession>} />
       <Route path="*" element={<Navigate to="/" replace />} />

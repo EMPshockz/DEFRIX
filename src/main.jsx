@@ -4,7 +4,10 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import { StoreProvider } from './store'
 import ErrorBoundary from './components/ErrorBoundary'
+import { initCustom } from './lib/customScenarios'
 import './index.css'
+
+initCustom()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

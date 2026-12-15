@@ -32,6 +32,7 @@ The point of each scenario is to teach a habit, for example:
 - **Real decisions.** Mark an alert a real threat or a false positive, rate its severity, pick response actions (block an address, disable an account, isolate a host, escalate, open a patch ticket), link related alerts into one incident, and write notes.
 - **Three difficulties.** Easy shows hints. Medium removes them. Hard adds more alerts and hides the Wazuh severity level.
 - **Scored report.** A score out of 100, time to open and respond, threats found, unjustified actions, written feedback, and a review of every alert with the correct answer and an explanation.
+- **Custom scenarios.** Write your own shift as a JSON file and import it from the setup screen. A built-in guide and a downloadable template explain every field, and the importer lists each mistake and where it is. See [Creating scenarios](docs/CREATING_SCENARIOS.md).
 - **Fully offline.** No accounts, no servers and no API keys.
 
 ![The scored report](docs/report.png)
@@ -86,6 +87,7 @@ This starts the Vite dev server and opens the desktop app. To work on the interf
 | `npm run dev` | Vite dev server only |
 | `npm run build` | Production build into `dist/` |
 | `npm run electron:build` | Build and package the desktop app |
+| `node scripts/make-guide-md.mjs` | Regenerate `docs/CREATING_SCENARIOS.md` and the template after editing the guide |
 
 ## Tech stack
 
@@ -104,14 +106,15 @@ src/
   store/             Simulation state and clock
   pages/             Home, Setup, Simulation, Report
   components/soc/    Alert queue, alert detail, decision panel, tutorial guide
-docs/                Screenshots
+docs/                Screenshots, scenario guide and template
+scripts/             Regenerates the guide and template files
 ```
 
 ## Roadmap
 
 - More scenarios: web attacks, malware, phishing
 - A classroom mode for instructors, with results per student
-- Custom scenarios for organisations
+- Sharing and packaging custom scenarios for organisations
 - A packaged installer for Windows
 
 ## Author

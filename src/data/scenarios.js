@@ -505,7 +505,13 @@ const comingSoon = [
 ]
 
 export const scenarios = [tutorial, sshBruteForce, ...comingSoon]
-export const getScenario = (id) => scenarios.find((s) => s.id === id)
+
+// Scenarios the user imported from a JSON file. Kept in memory here and saved by lib/customScenarios.
+let customList = []
+export const setCustomScenarios = (list) => { customList = list }
+export const getCustomScenarios = () => customList
+export const allScenarios = () => [...scenarios, ...customList]
+export const getScenario = (id) => allScenarios().find((s) => s.id === id)
 export const startSeconds = (scenario) => parseClock(scenario.startClock)
 
 export function alertsFor(scenario, difficulty) {

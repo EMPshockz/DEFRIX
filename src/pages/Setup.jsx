@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { DIFFICULTY, scenarios } from '../data/scenarios'
+import { DIFFICULTY, allScenarios } from '../data/scenarios'
+import { importScenarioText, removeCustom } from '../lib/customScenarios'
+import { scenarioTemplate } from '../data/scenarioTemplate'
 import { PACE, useStore } from '../store'
 import { Btn } from '../components/soc/ui'
 
@@ -25,6 +27,35 @@ export default function Setup() {
   const [difficulty, setDifficulty] = useState('easy')
   const [pace, setPace] = useState('Normal')
   const [analyst, setAnalyst] = useState('')
+  const [, refresh] = useState(0)
+  const [report, setReport] = useState(null) // { ok, errors, warnings, title }
+  const fileRef = useRef(null)
+  const scenarios = allScenarios()
+
+  const onFile = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const text = await file.text()
+    const res = importScenarioText(text)
+    setReport({ ...res, title: res.scenario?.title, file: file.name })
+    if (res.ok) { setScenarioId(res.scenario.id); refresh((n) => n + 1) }
+  }
+
+  const remove = (id) => {
+    removeCustom(id)
+    if (scenarioId === id) setScenarioId('tutorial')
+    refresh((n) => n + 1)
+  }
+
+  const downloadTemplate = () => {
+    const blob = new Blob([JSON.stringify(scenarioTemplate, null, 2) + '\n'], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'defrix-scenario-template.json'
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
 
   const start = () => {
     const guided = scenarioId === 'tutorial'
@@ -42,17 +73,45 @@ export default function Setup() {
           <h2 className="mb-3 text-sm font-medium text-fg-muted">Scenario</h2>
           <div className="space-y-2">
             {scenarios.map((s) => (
-              <button key={s.id} disabled={!s.available} onClick={() => setScenarioId(s.id)} aria-pressed={scenarioId === s.id}
-                className={`block w-full rounded-lg border p-4 text-left ${scenarioId === s.id && s.available ? 'border-accent bg-ink-800' : 'border-ink-600 bg-ink-900'} ${s.available ? 'hover:border-ink-500' : 'cursor-not-allowed opacity-50'}`}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-medium">{s.title}</span>
-                  {!s.available && <span className="text-xs text-fg-dim">Coming soon</span>}
-                </div>
-                <p className="mt-1 text-sm text-fg-muted">{s.summary}</p>
-                {s.available && <p className="mt-2 text-xs text-fg-dim">{s.company} · {Math.round(s.duration / 60)} minutes of simulated time{s.tutorial ? ' · Recommended for your first run' : ` · ${s.mitre.join(' · ')}`}</p>}
-              </button>
+              <div key={s.id} className="relative">
+                <button disabled={!s.available} onClick={() => setScenarioId(s.id)} aria-pressed={scenarioId === s.id}
+                  className={`block w-full rounded-lg border p-4 text-left ${scenarioId === s.id && s.available ? 'border-accent bg-ink-800' : 'border-ink-600 bg-ink-900'} ${s.available ? 'hover:border-ink-500' : 'cursor-not-allowed opacity-50'}`}>
+                  <div className="flex items-baseline justify-between gap-3 pr-16">
+                    <span className="font-medium">{s.title}{s.custom && <span className="ml-2 rounded bg-accent-deep px-1.5 py-0.5 text-xs font-normal text-accent">Custom</span>}</span>
+                    {!s.available && <span className="text-xs text-fg-dim">Coming soon</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-fg-muted">{s.summary}</p>
+                  {s.available && <p className="mt-2 text-xs text-fg-dim">{s.company} · {Math.round(s.duration / 60 * 10) / 10} minutes of simulated time · {s.alerts ? `${s.alerts.length} alerts` : ''}{s.tutorial ? ' · Recommended for your first run' : s.mitre && s.mitre.length ? ` · ${s.mitre.join(' · ')}` : ''}</p>}
+                </button>
+                {s.custom && <button onClick={() => remove(s.id)} className="absolute right-3 top-3 rounded px-2 py-1 text-xs text-fg-muted hover:bg-ink-700 hover:text-sev-crit" aria-label={`Remove ${s.title}`}>Remove</button>}
+              </div>
             ))}
           </div>
+        </section>
+
+        <section className="mt-4 rounded-lg border border-dashed border-ink-500 p-4">
+          <h2 className="text-sm font-medium">Custom scenarios</h2>
+          <p className="mt-1 text-sm text-fg-muted">Build your own shift as a JSON file and import it here. Start from the template.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Btn onClick={() => fileRef.current?.click()}>Import scenario</Btn>
+            <Btn variant="ghost" onClick={downloadTemplate}>Download template</Btn>
+            <Link to="/guide/scenarios" className="rounded-md px-3.5 py-2 text-sm text-accent hover:underline">How to build a scenario</Link>
+            <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onFile} data-testid="scenario-file" />
+          </div>
+          {report && (
+            <div role="status" className={`mt-4 rounded-md border p-3 text-sm ${report.ok ? 'border-ok/40 bg-ok/10' : 'border-sev-crit/40 bg-sev-crit/10'}`}>
+              <p className="font-medium">{report.ok ? `Imported "${report.title}"` : `Could not import ${report.file}`}</p>
+              {report.errors.length > 0 && (<>
+                <p className="mt-1 text-fg-muted">{report.errors.length === 1 ? 'Fix this problem' : `Fix these ${report.errors.length} problems`} and import again:</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-fg-muted">{report.errors.slice(0, 12).map((e, i) => <li key={i}>{e}</li>)}</ul>
+                {report.errors.length > 12 && <p className="mt-1 text-fg-dim">…and {report.errors.length - 12} more.</p>}
+              </>)}
+              {report.warnings.length > 0 && (<>
+                <p className="mt-2 text-fg-muted">Suggestions:</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-fg-muted">{report.warnings.slice(0, 8).map((e, i) => <li key={i}>{e}</li>)}</ul>
+              </>)}
+            </div>
+          )}
         </section>
 
         {scenarioId !== 'tutorial' && (<>
