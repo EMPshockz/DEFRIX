@@ -43,8 +43,8 @@ The point of each scenario is to teach a habit, for example:
 | --- | --- | --- |
 | Your first shift (guided) | Available | The workstation, step by step |
 | SSH brute force on the customer portal | Available | Brute force, valid accounts, privilege escalation, persistence, and telling real activity from maintenance noise |
-| SQL injection against the web store | Planned | Reading web server responses to tell an attempt from a success |
-| Malicious file dropped in a monitored folder | Planned | Deciding whether an automatic clean-up worked |
+| SQL injection against the web store | Available | Reading web, firewall and database logs, telling approved scans and reports from the attack, and following it from probe to web shell |
+| Malicious file dropped on an HR workstation | Available | Why "quarantined" is not the end of an incident: persistence, beaconing, credential theft and lateral movement |
 
 ## How scoring works
 
@@ -112,7 +112,7 @@ scripts/             Regenerates the guide and template files
 
 ## Roadmap
 
-- More scenarios: web attacks, malware, phishing
+- More built-in scenarios: phishing, ransomware, insider threat
 - A classroom mode for instructors, with results per student
 - Sharing and packaging custom scenarios for organisations
 - A packaged installer for Windows

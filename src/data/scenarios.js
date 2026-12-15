@@ -1,4 +1,5 @@
 import { parseClock } from '../lib/time'
+import { malwareDrop, webSqli } from './scenarioPack'
 
 // ---------------------------------------------------------------------------
 // Scenario 1: SSH brute force on the customer portal (Nova Trading LLC)
@@ -489,22 +490,7 @@ const tutorial = {
   ],
 }
 
-const comingSoon = [
-  {
-    id: 'web-sqli',
-    available: false,
-    title: 'SQL injection against the web store',
-    summary: 'Tell an attempt from a successful injection by reading the web server responses.',
-  },
-  {
-    id: 'malware-drop',
-    available: false,
-    title: 'Malicious file dropped in a monitored folder',
-    summary: 'A file scan flags a download. Decide whether the automatic clean-up worked.',
-  },
-]
-
-export const scenarios = [tutorial, sshBruteForce, ...comingSoon]
+export const scenarios = [tutorial, sshBruteForce, webSqli, malwareDrop]
 
 // Scenarios the user imported from a JSON file. Kept in memory here and saved by lib/customScenarios.
 let customList = []
