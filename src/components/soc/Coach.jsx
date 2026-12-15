@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Btn } from './ui'
 
 const T2 = '192.0.2.44'
@@ -27,13 +27,19 @@ export default function Coach({ session, tab, onSkip }) {
 
   const done = step.check ? !!step.check(ctx) : false
 
-  // Advance a moment after the learner completes the step. Depends only on i and done,
-  // so the clock ticking does not restart the timer.
+  // Only auto-advance when the learner completes a step while it is showing.
+  // If the step was already satisfied when it appeared (they did it earlier, or
+  // they pressed Back), show it as done and let them move on with Next.
+  const doneRef = useRef(done)
+  doneRef.current = done
+  const [armed, setArmed] = useState(true)
+  useEffect(() => { setArmed(!doneRef.current) }, [i])
+
   useEffect(() => {
-    if (!done) return undefined
-    const id = setTimeout(() => setI((n) => Math.min(n + 1, STEPS.length - 1)), 700)
+    if (!done || !armed) return undefined
+    const id = setTimeout(() => setI((n) => Math.min(n + 1, STEPS.length - 1)), 900)
     return () => clearTimeout(id)
-  }, [done, i])
+  }, [done, armed, i])
 
   return (
     <div className="flex items-start gap-4 border-b border-accent/30 bg-accent-deep/70 px-5 py-3" role="status" aria-live="polite">
@@ -46,8 +52,8 @@ export default function Coach({ session, tab, onSkip }) {
       </div>
       <div className="flex shrink-0 items-center gap-2 pt-0.5">
         {i > 0 && <Btn variant="ghost" onClick={() => setI(i - 1)}>Back</Btn>}
-        {step.manual && !step.last && <Btn variant="primary" onClick={() => setI(i + 1)}>Next</Btn>}
-        {!step.manual && <Btn variant="ghost" onClick={() => setI(i + 1)}>Skip step</Btn>}
+        {!step.last && (step.manual || done) && <Btn variant="primary" onClick={() => setI(i + 1)}>Next</Btn>}
+        {!step.manual && !done && <Btn variant="ghost" onClick={() => setI(i + 1)}>Skip step</Btn>}
         <Btn variant="ghost" onClick={onSkip}>Hide guide</Btn>
       </div>
     </div>
