@@ -33,4 +33,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release/*.exe --title "Defrix ${GITHUB_REF_NAME#v}" --notes "First release of Defrix, a SOC analyst simulator: a guided tutorial, three attack scenarios at three difficulty levels, a scored report, and custom scenario import. Download the portable .exe to run it without installing, or the Setup .exe to install it. The app is not code-signed, so Windows may show an unknown publisher warning."
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # The release was made on the website: just attach the files.
+            gh release upload "$GITHUB_REF_NAME" release/*.exe --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release/*.exe --title "Defrix ${GITHUB_REF_NAME#v}" --notes "First release of Defrix, a SOC analyst simulator: a guided tutorial, three attack scenarios at three difficulty levels, a scored report, and custom scenario import. Download the portable .exe to run it without installing, or the Setup .exe to install it. The app is not code-signed, so Windows may show an unknown publisher warning."
+          fi
