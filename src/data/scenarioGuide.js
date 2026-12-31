@@ -65,7 +65,7 @@ export const guide = [
     ['`id`', 'Yes', 'Unique within the file, such as `"a1"`.'],
     ['`at`', 'Yes', 'The second of the shift when the alert arrives. 0 is the start.'],
     ['`rule`', 'Yes', 'A rule number, as text, such as `"5712"`.'],
-    ['`level`', 'Yes', 'Severity from 0 to 15, like Wazuh. 3 to 5 is low, 7 to 9 is medium, 10 and up is high. It is only a guide, and Hard difficulty hides it.'],
+    ['`level`', 'Yes', 'Severity from 0 to 16, like Wazuh. 3 to 5 is low, 7 to 9 is medium, 10 and up is high. It is only a guide, and Hard difficulty hides it.'],
     ['`title`', 'Yes', 'The rule\'s name, as shown in the queue.'],
     ['`host`', 'Yes', 'The machine the alert came from.'],
     ['`summary`', 'Yes', 'One plain sentence about what happened.'],

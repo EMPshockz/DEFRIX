@@ -71,7 +71,7 @@ export function validateScenario(input) {
     if (!isNum(a.at) || a.at < 0) err(`${w} needs "at": the second of the shift when it arrives, 0 or more.`)
     else if (isNum(input.duration) && a.at > input.duration) err(`${w}: "at" is ${a.at}, which is after the shift ends at ${input.duration}.`)
     if (!isStr(a.rule)) err(`${w} needs a "rule" as text, for example "5712".`)
-    if (!isNum(a.level) || a.level < 0 || a.level > 15) err(`${w} needs a "level" from 0 to 15.`)
+    if (!isNum(a.level) || a.level < 0 || a.level > 16) err(`${w} needs a "level" from 0 to 16.`)
     if (!isStr(a.title)) err(`${w} needs a "title".`)
     if (!isStr(a.host)) err(`${w} needs a "host".`)
     else if (hostNames.size && !hostNames.has(a.host)) err(`${w}: host "${a.host}" is not listed in "hosts".`)

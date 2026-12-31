@@ -1,7 +1,7 @@
 {
   "name": "defrix",
   "version": "1.0.0",
-  "description": "Cybersecurity Defense Simulation Tool",
+  "description": "Defrix: a free, offline SOC analyst simulator for students and fresh graduates",
   "main": "electron/main.js",
   "type": "module",
   "scripts": {
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "electron": "electron .",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "electron:build": "vite build && electron-builder"
+    "dist": "vite build && electron-builder --win",
+    "dist:portable": "vite build && electron-builder --win portable"
   },
   "keywords": [
     "cybersecurity",
@@ -18,8 +19,8 @@
     "security-training",
     "MITRE-ATT&CK"
   ],
-  "author": "",
-  "license": "MIT",
+  "author": "Imran Ghalib AlMawali and Rahma Hamid AlKalbani",
+  "license": "UNLICENSED",
   "dependencies": {
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -39,5 +40,44 @@
   "allowScripts": {
     "electron@33.4.11": true,
     "esbuild@0.25.12": true
+  },
+  "build": {
+    "appId": "com.defrix.app",
+    "productName": "Defrix",
+    "copyright": "Copyright (c) 2026 Imran Ghalib AlMawali and Rahma Hamid AlKalbani",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/main.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "Defrix-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Defrix-${version}-portable.${ext}"
+    }
   }
 }

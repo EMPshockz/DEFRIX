@@ -1,9 +1,12 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
+
+// Defrix is a self-contained desktop app. There is no backend and no network access:
+// every scenario, the scoring and the report run inside this window.
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -11,24 +14,36 @@ function createWindow() {
     height: 800,
     minWidth: 1024,
     minHeight: 768,
+    backgroundColor: '#0a1020',
+    title: 'Defrix',
+    autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
-    }
+      sandbox: true,
+    },
   })
 
-  // Development - use Vite dev server
-  if (process.env.VITE_DEV_SERVER_URL) {
+  win.setMenuBarVisibility(false)
+
+  // Never open new windows or navigate away from the app.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (event, url) => {
+    const inApp = url.startsWith('file://') || url.startsWith('http://localhost:5173')
+    if (!inApp) event.preventDefault()
+  })
+
+  if (app.isPackaged) {
+    // Installed or portable build: load the files that `vite build` produced.
+    win.loadFile(path.join(__dirname, '../dist/index.html'))
+  } else if (process.env.VITE_DEV_SERVER_URL) {
     win.loadURL(process.env.VITE_DEV_SERVER_URL)
-    win.webContents.openDevTools()
   } else {
-    // Production - load built files
-    if (process.env.NODE_ENV !== 'production') {
-      win.loadURL('http://localhost:5173')
-    } else {
-      win.loadFile(path.join(__dirname, '../dist/index.html'))
-    }
+    // `npm run electron:dev` starts Vite on this port first.
+    win.loadURL('http://localhost:5173')
   }
 }
 
@@ -36,51 +51,10 @@ app.whenReady().then(() => {
   createWindow()
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
-    }
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
-})
-
-// IPC handlers for backend communication
-ipcMain.handle('get-scenarios', async () => {
-  const response = await fetch('http://localhost:8000/api/scenarios')
-  return await response.json()
-})
-
-ipcMain.handle('start-simulation', async (event, config) => {
-  const response = await fetch('http://localhost:8000/api/simulation/start', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(config),
-  })
-  return await response.json()
-})
-
-ipcMain.handle('check-alerts', async () => {
-  const response = await fetch('http://localhost:8000/api/alerts')
-  return await response.json()
-})
-
-ipcMain.handle('get-report', async () => {
-  const response = await fetch('http://localhost:8000/api/report')
-  return await response.json()
-})
-
-// Handle API requests
-ipcMain.handle('api-call', async (event, { endpoint, method, data }) => {
-  const options = {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-  }
-  if (data) options.body = JSON.stringify(data)
-
-  const response = await fetch(`http://localhost:8000${endpoint}`, options)
-  return response.ok ? await response.json() : { error: 'API request failed' }
+  if (process.platform !== 'darwin') app.quit()
 })

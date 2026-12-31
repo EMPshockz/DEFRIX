@@ -86,7 +86,8 @@ This starts the Vite dev server and opens the desktop app. To work on the interf
 | --- | --- |
 | `npm run dev` | Vite dev server only |
 | `npm run build` | Production build into `dist/` |
-| `npm run electron:build` | Build and package the desktop app |
+| `npm run dist:portable` | Build the portable Windows app into `release/` |
+| `npm run dist` | Build the portable app and the Windows installer into `release/` |
 | `node scripts/make-guide-md.mjs` | Regenerate `docs/CREATING_SCENARIOS.md` and the template after editing the guide |
 
 ## Tech stack
@@ -115,7 +116,6 @@ scripts/             Regenerates the guide and template files
 - More built-in scenarios: phishing, ransomware, insider threat
 - A classroom mode for instructors, with results per student
 - Sharing and packaging custom scenarios for organisations
-- A packaged installer for Windows
 
 ## Author
 

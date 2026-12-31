@@ -6,6 +6,7 @@ node_modules/
 # Build output
 dist/
 build/
+release/
 
 # Environment variables
 .env
@@ -41,3 +42,6 @@ ENV/
 
 # OS
 Thumbs.db
+# Local launcher scripts (not for GitHub)
+run-defrix.bat
+push-to-github.ps1
